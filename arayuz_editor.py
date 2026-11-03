@@ -52,7 +52,53 @@ class GoruntuEditorApp:
 
         self.btn_2 = tk.Button(frame_bit, text="2 Bit", command=lambda: self.bit_donustur(2), bg="#e2e3e5", fg="#383d41", font=("Arial", 9, "bold"), width=8)
         self.btn_2.pack(side="left", padx=4)
+        # Laplace İşlemi Butonu
+        self.btn_laplace = tk.Button(
+            self.root, 
+            text="Laplace İşlemi", 
+            command=self.laplace_islemi, 
+            bg="#262673", 
+            fg="red", 
+            font=("Arial", 10, "bold")
+        )
+        
+        self.btn_laplace.pack(pady=5, padx=5) # Veya projendeki yerleşim şekline göre pack/grid yapabilirsin
+        # Görüntü Negatifi Butonu
+        self.btn_negatif = tk.Button(
+            self.root, 
+            text="Görüntü Negatifi", 
+            command=self.goruntu_negatifi, 
+            bg="#0284c7", 
+            fg="blue", 
+            font=("Arial", 10, "bold")
+        )
+        self.btn_negatif.pack(pady=5, padx=5)
+        # Gama Dönüşümü Butonu
+        self.btn_gama = tk.Button(
+            self.root, 
+            text="Gama Dönüşümü", 
+            command=self.gama_donusumu, 
+            bg="#8b5cf6", 
+            fg="purple", 
+            font=("Arial", 10, "bold")
+        )
+        self.btn_gama.pack(pady=5, padx=5)
 
+    def goruntu_negatifi(self):
+        if not hasattr(self, 'orijinal_resim') or self.orijinal_resim is None:
+            print("Önce bir resim yüklemelisiniz!")
+            return
+        
+        # Görüntünün negatifini alma formülü: Negatif = 255 - Orijinal Piksel Değeri
+        negatif_resim = 255 - self.orijinal_resim
+        
+        # Sonucu ekranda göster ve kaydet
+        print("Görüntü negatifi başarıyla alındı.")
+        cv2.imshow("Goruntu Negatifi", negatif_resim)
+        cv2.waitKey(1)
+        
+        dosya_adi = "/Users/macbook/Desktop/negatif_sonuc.jpg"
+        cv2.imwrite(dosya_adi, negatif_resim)
     def goruntu_oku(self):
         dosya = filedialog.askopenfilename(title="Bir Görüntü Seçin", filetypes=[("Image Files", "*.jpg *.jpeg *.png")])
         if dosya:
@@ -68,6 +114,28 @@ class GoruntuEditorApp:
                 self.lbl_bilgi.config(text="Hata: Resim okunamadı!", fg="#d32f2f")
         else:
             print("Dosya secme islemi iptal edildi.")
+    def gama_donusumu(self):
+        if not hasattr(self, 'orijinal_resim') or self.orijinal_resim is None:
+            print("Önce bir resim yüklemelisiniz!")
+            return
+        
+        import numpy as np
+        
+        # Gama değeri (Örn: 2.2 koyu kısımları açmak için yaygındır)
+        gamma = 2.2 
+        
+        # Normalizasyon (0-1 aralığına çevirme) ve gama formülü uygulanması
+        normalized = self.orijinal_resim / 255.0
+        gama_resim = np.power(normalized, gamma) * 255.0
+        gama_resim = np.uint8(gama_resim) # Tekrar 8-bit formata dönüştür
+        
+        # Sonucu ekranda göster ve kaydet
+        print(f"Gama dönüşümü (gamma={gamma}) başarıyla uygulandı.")
+        cv2.imshow(f"Gama Donusumu (g={gamma})", gama_resim)
+        cv2.waitKey(1)
+        
+        dosya_adi = f"/Users/macbook/Desktop/gama_sonuc.jpg"
+        cv2.imwrite(dosya_adi, gama_resim)
 
     def griye_cevir(self):
         if self.orijinal_resim is None:
@@ -141,7 +209,27 @@ class GoruntuEditorApp:
         # Yan yana gösterim penceresi
         cv2.imshow("Sol: Orijinal | Orta: Bit Cikarilmis | Sag: Fark Goruntusu", uc_lU_yan_yana)
         cv2.waitKey(1)
-
+    def laplace_islemi(self):
+        if not hasattr(self, 'orijinal_resim') or self.orijinal_resim is None:
+            print("Önce bir resim yüklemelisiniz!")
+            return
+        
+        # Resmi gri seviyeye dönüştür (Laplace genelde gri tonlarda uygulanır)
+        gri = cv2.cvtColor(self.orijinal_resim, cv2.COLOR_BGR2GRAY)
+        
+        # OpenCV ile Laplace filtresi uygulama (cv2.CV_64F veri kaybını önlemek için kullanılır)
+        laplace_cikti = cv2.Laplacian(gri, cv2.CV_64F)
+        
+        # Görüntüyü tekrar 8-bit işaretsiz tam sayıya çevir
+        laplace_cikti = cv2.convertScaleAbs(laplace_cikti)
+        
+        # Sonucu ekranda göster ve kaydet
+        print("Laplace işlemi başarıyla uygulandı.")
+        cv2.imshow("Laplace Kenar Tespiti", laplace_cikti)
+        cv2.waitKey(1)
+        
+        # İsteğe bağlı olarak masaüstüne kaydedebilirsin:
+        cv2.imwrite("/Users/macbook/Desktop/laplace_sonuc.jpg", laplace_cikti)
     def bit_donustur(self, seviye):
         if self.orijinal_resim is None:
             self.lbl_bilgi.config(text="Önce görüntü seçmelisiniz!", fg="#d32f2f")
@@ -160,6 +248,16 @@ class GoruntuEditorApp:
         
         cv2.imshow(f"Gri Seviye - {seviye} Bit", yeni_gri)
         cv2.waitKey(1)
+        # Laplace Butonu
+        btn_laplace = tk.Button(
+            self.root, 
+            text="Laplace İşlemi", 
+            command=self.laplace_islemi, 
+            bg="#f43f5e", 
+            fg="white", 
+            font=("Arial", 10, "bold")
+        )
+        btn_laplace.pack(pady=5) # Veya projendeki yerleşim türüne göre (grid/place) ayarlayabilirsin
 
 if __name__ == "__main__":
     root = tk.Tk()
